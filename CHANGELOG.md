@@ -5,9 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.1] - 2026-12-01
+## [3.2.0] - 2026-12-01
+### Added
+- Support for using `AltchaConstraint` as a PHP attribute (#76).
+
 ### Fixed
 - Register the Stimulus controller asset path on Symfony 8.2+, where asset mapper moved into its own `AssetMapperBundle` (#79).
+- Stimulus controller waits for the altcha v3 widget before calling `configure()` (#77).
+- Webpack Encore alias in the upgrade guide.
 
 ## [3.0.0] - 2026-05-11
 ### Added
