@@ -57,6 +57,7 @@ jobs:
                     - '6.4.*'
                     - '7.4.*'
                     - '8.0.*'
+                    - '8.2.*'
                 dependencies:
                     - "lowest"
                     - "highest"
@@ -67,6 +68,10 @@ jobs:
                       symfony: '8.0.*'
                     - php-version: "8.3"
                       symfony: '8.0.*'
+                    - php-version: "8.2"
+                      symfony: '8.2.*'
+                    - php-version: "8.3"
+                      symfony: '8.2.*'
 
         steps:
             -   name: Checkout
