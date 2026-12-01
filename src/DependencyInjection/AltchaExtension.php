@@ -100,29 +100,42 @@ class AltchaExtension extends Extension implements PrependExtensionInterface
      */
     public function prepend(ContainerBuilder $container): void
     {
-        if ($this->isAssetMapperAvailable($container)) {
-            $container->prependExtensionConfig('framework', [
-                'asset_mapper' => [
-                    'paths' => [
-                        __DIR__.'/../../assets/controllers' => '@tito10047/altcha-bundle',
-                    ],
-                ],
-            ]);
+        $extension = $this->getAssetMapperExtension($container);
+        if (null === $extension) {
+            return;
         }
+
+        $config = [
+            'paths' => [
+                __DIR__.'/../../assets/controllers' => '@tito10047/altcha-bundle',
+            ],
+        ];
+
+        $container->prependExtensionConfig($extension, 'framework' === $extension ? ['asset_mapper' => $config] : $config);
     }
 
-    private function isAssetMapperAvailable(ContainerBuilder $container): bool
+    /**
+     * Returns the name of the extension that owns the asset mapper configuration, or null when asset mapper is not available.
+     */
+    private function getAssetMapperExtension(ContainerBuilder $container): ?string
     {
         if (!interface_exists(AssetMapperInterface::class)) {
-            return false;
+            return null;
+        }
+
+        $bundlesMetadata = $container->getParameter('kernel.bundles_metadata');
+
+        // Symfony 8.2+ ships asset mapper as its own AssetMapperBundle
+        // @see https://github.com/symfony/symfony/pull/65939
+        if (isset($bundlesMetadata['AssetMapperBundle'])) {
+            return 'asset_mapper';
         }
 
         // check that FrameworkBundle 6.3 or higher is installed
-        $bundlesMetadata = $container->getParameter('kernel.bundles_metadata');
-        if (!isset($bundlesMetadata['FrameworkBundle'])) {
-            return false;
+        if (isset($bundlesMetadata['FrameworkBundle']) && is_file($bundlesMetadata['FrameworkBundle']['path'].'/Resources/config/asset_mapper.php')) {
+            return 'framework';
         }
 
-        return is_file($bundlesMetadata['FrameworkBundle']['path'].'/Resources/config/asset_mapper.php');
+        return null;
     }
 }
