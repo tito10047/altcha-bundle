@@ -182,6 +182,49 @@ altcha:
 Activating this configuration will have the effect to use the sentinel server to generate a new challenge and for it's verification. 
 If the sentinel instance is not reachable by the client or by the server, we will fallback on our local configuration.
 
+### Replay protection (cache)
+
+A solved challenge is accepted only once. After a successful verification the validator
+remembers the challenge in a PSR-6 cache pool until the challenge expires (`expires`,
+`+15 minute` by default); submitting the same `altcha` value again fails validation.
+This applies to the local verification and to the local fallback of the Sentinel mode
+(Sentinel itself refuses reused payloads).
+
+By default the bundle uses Symfony's `cache.app` pool, so there is nothing to configure.
+Keep in mind:
+
+- **Multiple servers:** `cache.app` is a filesystem cache by default, which is local to
+  each server. Behind a load balancer, point it (or the guard, see below) to a shared
+  backend such as Redis or Memcached, otherwise a payload can be replayed once per server.
+- **No cache available:** without FrameworkBundle's `cache.app` the guard is a no-op and
+  replay protection is disabled.
+- **Clearing the cache** (`cache:pool:clear cache.app`) forgets the used challenges; they
+  can be replayed again until they expire.
+- **Parallel requests:** the check is not atomic, so a few requests sent at exactly the
+  same moment may still pass. Combine with a rate limiter on sensitive forms.
+
+To use a dedicated pool, define it and override the guard service:
+
+```yaml
+# config/packages/cache.yaml
+framework:
+    cache:
+        pools:
+            cache.altcha:
+                adapter: cache.adapter.redis
+```
+
+```yaml
+# config/services.yaml
+services:
+    Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface:
+        class: Tito10047\AltchaBundle\Service\CacheChallengeReplayGuard
+        arguments: ['@cache.altcha']
+```
+
+You can also provide your own implementation of `ChallengeReplayGuardInterface`
+(e.g. backed by a database or `symfony/lock`).
+
 ## Need stronger protection?
 
 ALTCHA is invisible to the user, but proof-of-work alone only makes submitting a form
