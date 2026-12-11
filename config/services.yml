@@ -29,6 +29,11 @@ services:
       $hmacKeySignature: '%altcha.hmacKeySignature%'
       $requestStack: '@request_stack'
       $driverKeyProvider: '@Tito10047\AltchaBundle\Service\DriverKeyProviderInterface'
+      $replayGuard: '@Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface'
+  Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface:
+    class: Tito10047\AltchaBundle\Service\CacheChallengeReplayGuard
+    arguments:
+      $cache: '@?cache.app'
   Tito10047\AltchaBundle\Controller\AltchaChallengeController:
     public: true
     autowire: true

@@ -19,5 +19,6 @@ services:
       $driverKeyProvider: '@Tito10047\AltchaBundle\Service\DriverKeyProviderInterface'
       $hmacSignature: '%altcha.hmacSignature%'
       $hmacKeySignature: '%altcha.hmacKeySignature%'
+      $replayGuard: '@Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface'
     calls:
       - setLogger: ['@?logger']

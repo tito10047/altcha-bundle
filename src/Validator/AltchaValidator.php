@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Tito10047\AltchaBundle\Controller\AltchaChallengeController;
+use Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface;
 use Tito10047\AltchaBundle\Service\ChallengeResolverInterface;
 use Tito10047\AltchaBundle\Service\DriverKeyProviderInterface;
 use Tito10047\AltchaBundle\Service\SolveChallengeResolverInterface;
@@ -28,6 +29,7 @@ final class AltchaValidator extends ConstraintValidator
         private readonly ?string $hmacKeySignature,
         private readonly RequestStack $requestStack,
         private readonly DriverKeyProviderInterface $driverKeyProvider,
+        private readonly ?ChallengeReplayGuardInterface $replayGuard = null,
     ) {
     }
 
@@ -95,6 +97,18 @@ final class AltchaValidator extends ConstraintValidator
 		));
 
         if (!$result->verified) {
+            $this->context->buildViolation($constraint->message)
+                ->addviolation();
+
+            return;
+        }
+
+        // a solved challenge is accepted once; a replay of the same payload is refused
+        $expiresAt = $payload['challenge']['parameters']['expiresAt'] ?? null;
+        if (null !== $this->replayGuard && !$this->replayGuard->markUsed(
+            (string) ($payload['challenge']['signature'] ?? ''),
+            \is_int($expiresAt) || \is_float($expiresAt) ? $expiresAt : null,
+        )) {
             $this->context->buildViolation($constraint->message)
                 ->addviolation();
         }

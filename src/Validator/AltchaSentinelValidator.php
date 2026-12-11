@@ -19,6 +19,7 @@ use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Tito10047\AltchaBundle\Service\ChallengeReplayGuardInterface;
 use Tito10047\AltchaBundle\Service\ChallengeResolverInterface;
 use Tito10047\AltchaBundle\Service\DriverKeyProviderInterface;
 use Tito10047\AltchaBundle\Service\SolveChallengeResolverInterface;
@@ -36,6 +37,7 @@ final class AltchaSentinelValidator extends ConstraintValidator implements Logge
 		private readonly string                          $hmacSignature,
 		private readonly ?string                         $hmacKeySignature,
 		private readonly DriverKeyProviderInterface      $driverKeyProvider,
+		private readonly ?ChallengeReplayGuardInterface  $replayGuard = null,
 	) {
 	}
 
@@ -111,6 +113,18 @@ final class AltchaSentinelValidator extends ConstraintValidator implements Logge
 			));
 
 			if (!$result->verified) {
+				$this->context->buildViolation($constraint->message)
+					->addviolation();
+
+				return;
+			}
+
+			// local fallback: Sentinel's replay protection is not in play, so refuse a reused challenge here
+			$expiresAt = $payload['challenge']['parameters']['expiresAt'] ?? null;
+			if (null !== $this->replayGuard && !$this->replayGuard->markUsed(
+				(string) ($payload['challenge']['signature'] ?? ''),
+				\is_int($expiresAt) || \is_float($expiresAt) ? $expiresAt : null,
+			)) {
 				$this->context->buildViolation($constraint->message)
 					->addviolation();
 			}
