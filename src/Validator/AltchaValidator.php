@@ -79,14 +79,19 @@ final class AltchaValidator extends ConstraintValidator
 			return;
 		}
 
-
+		$parameters = $payload["challenge"]["parameters"] ?? [];
+		if (!is_array($parameters)) {
+			$this->context->buildViolation($constraint->message)
+				->addviolation();
+			return;
+		}
 
 		$result = (new Altcha(
 			hmacSignatureSecret: $this->hmacSignature,
 			hmacKeySignatureSecret: $this->hmacKeySignature,
 		))->verifySolution(new VerifySolutionOptions(
 			payload: new Payload(new Challenge(
-				parameters:ChallengeParameters::fromArray($payload["challenge"]["parameters"]??[]) ,
+				parameters:ChallengeParameters::fromArray($parameters) ,
 				signature: (string)($payload["challenge"]["signature"]??""),
 			), new Solution(
 				counter: (int)($payload["solution"]["counter"]??10),
