@@ -169,9 +169,9 @@ jobs:
                     composer config extra.symfony.allow-contrib true
                     composer config minimum-stability dev
                     composer config prefer-stable true
-                    # Explicitly set the repository with path and version as requested
-                    composer config repositories.local '{"type": "path", "url": "../my-bundle", "options": {"symlink": true, "versions": {"tito10047/altcha-bundle": "2.0.0"}}}'
-                    composer require tito10047/altcha-bundle:"2.0.0" --no-scripts
+                    # Path repository with a fixed version above every security advisory (composer blocks affected versions)
+                    composer config repositories.local '{"type": "path", "url": "../my-bundle", "options": {"symlink": true, "versions": {"tito10047/altcha-bundle": "99.0.0"}}}'
+                    composer require tito10047/altcha-bundle:"99.0.0" --no-scripts
             -   name: Copy E2E Test Files
                 run: |
                     cp -R my-bundle/tests_e2e/basic/* dummy-project/
